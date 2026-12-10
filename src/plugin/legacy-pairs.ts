@@ -25,13 +25,7 @@ export function legacyPairs(tokens: readonly CutPairingToken[]) {
         // The original search starts four tokens after the opener, past the next block's first token.
         const ready = openings.get(i - 4);
         if (ready && ready.close === undefined) {
-            const queue = waiting.get(level);
-            if (queue) {
-                queue.last.next = ready;
-                queue.last = ready;
-            } else {
-                waiting.set(level, {first: ready, last: ready});
-            }
+            enqueueOpenings(waiting, level, ready);
         }
 
         const match = matchOpenToken(tokens, i);
@@ -41,24 +35,31 @@ export function legacyPairs(tokens: readonly CutPairingToken[]) {
             openings.set(i, {match, close});
             if (close === undefined) level++;
         } else if (openings.get(i - 3)?.close !== i && matchCloseToken(tokens, i)) {
-            const queue = waiting.get(level);
-            if (queue) {
-                const winner = queue.first;
-                winner.close = i;
-                waiting.delete(level);
-                // Only earlier searches saw this closer. The remaining searches skip the claimed edge.
-                if (winner.next) {
-                    const older = waiting.get(level - 1);
-                    if (older) {
-                        older.last.next = winner.next;
-                        older.last = queue.last;
-                    } else {
-                        waiting.set(level - 1, {first: winner.next, last: queue.last});
-                    }
-                }
-            }
+            claimClosingMarker(waiting, level, i);
             level--;
         }
     }
     return openings;
+}
+
+function enqueueOpenings(waiting: Map<number, Queue>, level: number, first: Opening, last = first) {
+    const queue = waiting.get(level);
+    if (queue) {
+        queue.last.next = first;
+        queue.last = last;
+    } else {
+        waiting.set(level, {first, last});
+    }
+}
+
+function claimClosingMarker(waiting: Map<number, Queue>, level: number, index: number) {
+    const queue = waiting.get(level);
+    if (!queue) return;
+
+    queue.first.close = index;
+    waiting.delete(level);
+    // The remaining openings skip this closer and keep their order at the next lower level.
+    if (queue.first.next) {
+        enqueueOpenings(waiting, level - 1, queue.first.next, queue.last);
+    }
 }
