@@ -35,6 +35,10 @@ export function matchCloseToken(tokens: readonly CutBoundaryToken[], i: number) 
     );
 }
 
+/**
+ * Adjacent marker paragraphs form an empty cut if neither has a hard break and
+ * only optional attributes follow the opening marker.
+ */
 export function hasEmptyCutBody(tokens: readonly CutPairingToken[], i: number, attributes: string) {
     if (
         tokens[i + 2]?.type !== 'paragraph_close' ||

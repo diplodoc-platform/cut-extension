@@ -24,6 +24,7 @@ describe('legacy Cut pairing', () => {
     // Empty cuts use their adjacent closer. Other cuts keep the legacy claiming order.
     it.each<[string, number[][]]>([
         ['OC', [[0, 3]]],
+        ['OOC', [[3, 6]]],
         ['OBC', [[0, 6]]],
         [
             'OOBCBC',
