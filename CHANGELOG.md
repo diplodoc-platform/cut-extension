@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/diplodoc-platform/cut-extension/compare/v2.0.0...v2.0.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **plugin:** recognize legacy cuts with empty bodies ([#120](https://github.com/diplodoc-platform/cut-extension/issues/120)) ([2a89dbf](https://github.com/diplodoc-platform/cut-extension/commit/2a89dbf48ac2c08d13da368d4c438d1ce876eb6a))
+
 ## [2.0.0](https://github.com/diplodoc-platform/cut-extension/compare/v1.1.8...v2.0.0) (2026-11-26)
 
 
