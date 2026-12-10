@@ -21,9 +21,10 @@ function tokens(sequence: string, onRead?: () => void) {
 }
 
 describe('legacy Cut pairing', () => {
-    // Offsets from the original forward search, including its four-token start.
+    // Empty cuts use their adjacent closer. Other cuts keep the legacy claiming order.
     it.each<[string, number[][]]>([
-        ['OC', []],
+        ['OC', [[0, 3]]],
+        ['OOC', [[3, 6]]],
         ['OBC', [[0, 6]]],
         [
             'OOBCBC',
@@ -32,15 +33,27 @@ describe('legacy Cut pairing', () => {
                 [3, 15],
             ],
         ],
-        ['OCOBC', [[6, 12]]],
+        [
+            'OCOBC',
+            [
+                [0, 3],
+                [6, 12],
+            ],
+        ],
         [
             'OOCC',
             [
-                [0, 6],
-                [3, 9],
+                [0, 9],
+                [3, 6],
             ],
         ],
-        ['OCOCC', [[0, 12]]],
+        [
+            'OCOCC',
+            [
+                [0, 3],
+                [6, 9],
+            ],
+        ],
         [
             'O-COBC',
             [
@@ -51,8 +64,8 @@ describe('legacy Cut pairing', () => {
         [
             'OOCOBCC',
             [
-                [0, 6],
-                [3, 18],
+                [0, 18],
+                [3, 6],
                 [9, 15],
             ],
         ],

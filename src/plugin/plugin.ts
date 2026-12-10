@@ -4,7 +4,6 @@ import type {CutCoreState, CutHost, CutToken} from './markdown-it';
 import {AttrsParser} from '@diplodoc/utils';
 
 import {ClassNames, ENV_FLAG_NAME, TokenType} from './const';
-import {normalizeEmptyCutEdges} from './helpers';
 import {legacyPairs} from './legacy-pairs';
 import {titleAttributes} from './attributes';
 
@@ -92,9 +91,6 @@ export const cutPlugin = <
                     result.push(closing[0], closing[1]);
                     i += 3;
                     continue;
-                }
-                if (opening && !closingEdges.has(i + 3)) {
-                    normalizeEmptyCutEdges(tokens, i, opening.match[2] || '');
                 }
                 result.push(tokens[i++]);
             }

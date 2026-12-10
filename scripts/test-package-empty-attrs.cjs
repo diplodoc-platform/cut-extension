@@ -24,20 +24,9 @@ module.exports = function checkEmptyCutAttrs(MarkdownIt, attrs, transform) {
         const md = parser(mode);
         const plain = parser(mode, false);
         const source = pair(open + '\n' + space, close);
-        let edges;
-        md.core.ruler.before('cut', 'capture_raw_empty_cut', (state) => {
-            edges = state.tokens
-                .filter((token) => token.type === 'inline')
-                .map((token) => ({content: token.content, map: token.map}));
-        });
-        const parsed = md.parse(source, {}).filter((token) => token.type === 'inline');
-        assert.equal(parsed.length, 2);
-        parsed.forEach((token, index) => {
-            assert.equal(token.content, edges[index].content);
-            assert.equal(token.map, edges[index].map);
-        });
-        assert.doesNotMatch(md.render(source), /<details/);
-        assert.equal(md.render(source).includes('{% cut'), !['on', 'allowlist'].includes(mode));
+        const html = md.render(source);
+        assert.match(html, /<details class="yfm-cut">/);
+        assert.match(html, /<div class="yfm-cut-content"><\/div>/);
         for (const edge of [' ', '\u00a0', '\u2003', '\u202f']) {
             for (const opening of [
                 open,
@@ -46,7 +35,7 @@ module.exports = function checkEmptyCutAttrs(MarkdownIt, attrs, transform) {
                 open.replace('Contact support', '*emphasis*'),
             ]) {
                 const padded = pair(edge + opening + '\n' + edge, close + '\n' + edge);
-                assert.equal(md.render(padded), plain.render(pair(opening, close)));
+                assert.equal(md.render(padded), md.render(pair(opening, close)));
             }
         }
 
@@ -64,8 +53,10 @@ module.exports = function checkEmptyCutAttrs(MarkdownIt, attrs, transform) {
         }
 
         const real = [open, '', '**Form body**', '', close].join('\n');
-        const siblings = source + '\n\nBetween\n\n' + real + '\n\nAfter';
-        assert.equal(md.render(siblings), md.render(siblings.replace(space, ' ')));
-        assert.match(md.render(siblings), /<strong>Form body<\/strong>/);
+        const siblings = [source, 'Between', real, 'After'];
+        assert.equal(
+            md.render(siblings.join('\n\n')),
+            siblings.map((part) => md.render(part)).join(''),
+        );
     }
 };

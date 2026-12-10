@@ -8,6 +8,8 @@ export type CutBoundaryToken = {
     readonly map: readonly [number, number] | null;
 };
 
+export type CutPairingToken = CutBoundaryToken & Pick<CutToken, 'children'>;
+
 export type CutBoundary = {
     readonly map: readonly [number, number] | null;
     readonly raw: string;
@@ -34,47 +36,24 @@ export function matchCloseToken(tokens: readonly CutBoundaryToken[], i: number) 
 }
 
 /**
- * Keep native13's inline representation of a standalone, unrendered empty Cut.
- * @param tokens - Original block tokens.
- * @param i - Unrendered opening paragraph offset.
- * @param attributes - Raw suffix after the opening marker.
- * @returns Nothing. Updates inline children in place and keeps the raw content and line maps.
+ * Adjacent marker paragraphs form an empty cut if neither has a hard break and
+ * only optional attributes follow the opening marker.
  */
-export function normalizeEmptyCutEdges(tokens: CutToken[], i: number, attributes: string): void {
+export function hasEmptyCutBody(tokens: readonly CutPairingToken[], i: number, attributes: string) {
     if (
         tokens[i + 2]?.type !== 'paragraph_close' ||
         tokens[i + 5]?.type !== 'paragraph_close' ||
         !matchCloseToken(tokens, i + 3)
     ) {
-        return;
+        return false;
     }
     const tail = attributes.trim();
-    if (tail && !(tail.startsWith('{') && tail.endsWith('}'))) return;
+    if (tail && !(tail.startsWith('{') && tail.endsWith('}'))) return false;
 
-    // An authored hard break may come from a literal backslash. Leave that fallback untouched.
     const boundaries = [tokens[i + 1], tokens[i + 4]];
-    if (boundaries.some(({children}) => children?.some((child) => child.type === 'hardbreak'))) {
-        return;
-    }
-    for (const inline of boundaries) {
-        const children = inline.children;
-        if (!children || inline.content === inline.content.trim()) continue;
-
-        const padding = (child: (typeof children)[number]) =>
-            child.type === 'softbreak' || (child.type === 'text' && !child.content.trim());
-        let start = 0;
-        let end = children.length;
-        while (start < end && padding(children[start])) start++;
-        while (end > start && padding(children[end - 1])) end--;
-        if (start === end) continue;
-
-        const first = children[start];
-        const last = children[end - 1];
-        if (first.type === 'text') first.content = first.content.trimStart();
-        if (last.type === 'text') last.content = last.content.trimEnd();
-        if (start || end !== children.length) inline.children = children.slice(start, end);
-    }
+    return !boundaries.some(({children}) => children?.some((child) => child.type === 'hardbreak'));
 }
+
 /**
  * Classify a canonical legacy edge before semantic token replacement.
  * @param tokens - Original block tokens from the native parser.
