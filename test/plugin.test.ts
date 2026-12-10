@@ -23,6 +23,17 @@ const parse = (text: string, opts?: cutExtension.TransformOptions) => {
 
 describe('Cut extension - plugin', () => {
     describe('curly syntax', () => {
+        it.each(['Title', ''])('should render an empty cut with title "%s"', (title) => {
+            const result = html(`{% cut "${title}" %}\n\n{% endcut %}`);
+            expect(result).toContain(`<summary class="yfm-cut-title">${title}</summary>`);
+            expect(result).toContain('<div class="yfm-cut-content"></div>');
+        });
+
+        it('should keep a legacy opener without quotes as text', () => {
+            const source = '{% cut %}\n\n{% endcut %}';
+            expect(html(source)).toBe(new MarkdownIt().render(source));
+        });
+
         it('should render simple cut', () => {
             expect(
                 html(dd`

@@ -1,6 +1,6 @@
-import type {CutBoundaryToken} from './helpers';
+import type {CutPairingToken} from './helpers';
 
-import {matchCloseToken, matchOpenToken} from './helpers';
+import {hasEmptyCutBody, matchCloseToken, matchOpenToken} from './helpers';
 
 type Opening = {match: RegExpMatchArray; close?: number; next?: Opening};
 type Queue = {first: Opening; last: Opening};
@@ -14,7 +14,7 @@ type Queue = {first: Opening; last: Opening};
  * @param tokens - Original block tokens.
  * @returns Openings and their optional closing positions, or nothing when there are no openings.
  */
-export function legacyPairs(tokens: readonly CutBoundaryToken[]) {
+export function legacyPairs(tokens: readonly CutPairingToken[]) {
     const first = tokens.findIndex((_, index) => matchOpenToken(tokens, index));
     if (first < 0) return;
 
@@ -24,7 +24,7 @@ export function legacyPairs(tokens: readonly CutBoundaryToken[]) {
     for (let i = first; i < tokens.length; i++) {
         // The original search starts four tokens after the opener, past the next block's first token.
         const ready = openings.get(i - 4);
-        if (ready) {
+        if (ready && ready.close === undefined) {
             const queue = waiting.get(level);
             if (queue) {
                 queue.last.next = ready;
@@ -36,9 +36,11 @@ export function legacyPairs(tokens: readonly CutBoundaryToken[]) {
 
         const match = matchOpenToken(tokens, i);
         if (match) {
-            openings.set(i, {match});
-            level++;
-        } else if (matchCloseToken(tokens, i)) {
+            // An empty cut owns its adjacent closer and does not change the outer scan depth.
+            const close = hasEmptyCutBody(tokens, i, match[2] || '') ? i + 3 : undefined;
+            openings.set(i, {match, close});
+            if (close === undefined) level++;
+        } else if (openings.get(i - 3)?.close !== i && matchCloseToken(tokens, i)) {
             const queue = waiting.get(level);
             if (queue) {
                 const winner = queue.first;
